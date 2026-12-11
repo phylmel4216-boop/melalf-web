@@ -1,0 +1,13 @@
+{
+  "name": "Melalf",
+  "short_name": "Melalf",
+  "description": "Your AI assistant and coding partner. Works with almost any AI key.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070B1A",
+  "theme_color": "#070B1A",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
