@@ -1,5 +1,5 @@
 // Melalf web: keeps the app shell available offline. AI calls always go straight to the network.
-const CACHE = 'melalf-web-v2';
+const CACHE = 'melalf-web-v5_1_0';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

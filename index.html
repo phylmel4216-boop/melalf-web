@@ -552,7 +552,7 @@ function download(name, blobOrText, type = 'text/plain') {
 }
 function inlineAssets(html, files) {
   const get = p => { if (/^(https?:)?\/\/|^data:/.test(p)) return null; const n = p.split('?')[0].split('#')[0].replace(/^\.\//, '').replace(/^\//, ''); return files[n] != null ? files[n] : null; };
-  html = html.replace(/<link[^>]*href=["']([^"']+\.css[^"']*)["'][^>]*>/gi, (m, p) => { const c = get(p); return c != null ? '<style>\n' + c + '\n</style>' : m; });
+  html = html.replace(/<link[^>]*href=["']([^"']+\.css[^"']*)["'][^>]*>/gi, (m, p) => { const c = get(p); return c != null ? '<style>\n' + c + '\n<\/style>' : m; });
   html = html.replace(/<script([^>]*)src=["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (m, a, p, b) => { const c = get(p); return c != null ? '<script' + a + b + '>\n' + c.replace(/<\/script/gi, '<\\/script') + '\n<\/script>' : m; });
   return html;
 }
