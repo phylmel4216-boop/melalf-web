@@ -76,7 +76,21 @@ button{cursor:pointer}
 .sw.on{border-color:#fff}
 .tag{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--mute)}
 iframe.prev{width:100%;height:60vh;border:0;background:#fff;border-radius:10px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:5}
+.santa{display:inline-block;animation:sleigh 2.8s ease-in-out infinite alternate}
+@keyframes sleigh{from{transform:translateX(-6px)}to{transform:translateX(90px)}}
+.acts{display:flex;gap:2px;margin:1px 0 5px}
+.acts button{background:none;border:0;color:var(--mute);font-size:12px;padding:3px 7px;border-radius:8px}
+.acts button:hover{color:var(--acc);background:var(--panel2)}
+.m>.col{max-width:92%;display:flex;flex-direction:column}
+.m.user>.col{align-items:flex-end}
+.m .b{max-width:100%}
+.stopbtn{background:var(--bad)!important;border-color:var(--bad)!important;color:#fff!important}
+.bar2{height:6px;background:#0a1224;border-radius:6px;overflow:hidden;margin:8px 0}
+.bar2>i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.log{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mute);max-height:34vh;overflow:auto;white-space:pre-wrap}
 @media(max-width:760px){
+ .m>.col{max-width:96%}
  #app{grid-template-columns:1fr}
  #side{position:fixed;inset:0 20% 0 0;z-index:30;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 40px #000}
  #side.open{transform:none}
@@ -98,6 +112,7 @@ iframe.prev{width:100%;height:60vh;border:0;background:#fff;border-radius:10px}
       <button class="btn sm" id="burger">☰</button>
       <div class="ttl" id="ttl">New chat</div>
       <span class="tag" id="modetag"></span>
+      <button class="btn sm" id="bigb" title="Big project builder">🏗</button>
       <button class="btn sm" id="pin" title="Pin chat">⭐</button>
       <button class="btn sm" id="export" title="Export chat">📤</button>
     </div>
@@ -137,20 +152,41 @@ const DEFAULT_PROMPTS = [
   'Help me plan a week of study for my exams',
   'Write a polite message asking for more time to pay'
 ];
-const COLORS = {Cyan:'#00E5FF', Green:'#00E676', Purple:'#B388FF', Orange:'#FFAB40', Pink:'#FF80AB', Gold:'#FFD740'};
+const COLORS = {Cyan:'#00E5FF', Green:'#00E676', Purple:'#B388FF', Orange:'#FFAB40', Pink:'#FF80AB', Gold:'#FFD740', '🎄 Christmas':'#FF5252'};
 const LANGS = {Swahili:'sw', English:'en', French:'fr', Spanish:'es', Arabic:'ar', Portuguese:'pt', German:'de', Hindi:'hi', Chinese:'zh', Italian:'it', Turkish:'tr', Russian:'ru'};
 
 let keys = LS.get('keys', []), active = LS.get('active', 0), codeIdx = LS.get('codeIdx', -1);
 let chats = LS.get('chats', []), cur = null;
 let memory = LS.get('memory', []), prompts = LS.get('prompts', DEFAULT_PROMPTS), biz = LS.get('biz', {});
 let usage = LS.get('usage', {});
-let cfg = Object.assign({accent:'Cyan', speak:true, dev:false, interp:'', convo:false, ghToken:'', ghRepo:'', tavily:''}, LS.get('cfg', {}));
+let cfg = Object.assign({accent:'Cyan', accentSet:false, fallback:true, speak:true, dev:false, interp:'', convo:false, ghToken:'', ghRepo:'', tavily:''}, LS.get('cfg', {}));
 let pendingImgs = [], pendingText = '', busy = false, convoMisses = 0;
 const CODE = {};   // code snippets shown in the chat (for Copy / Run)
 
 function save() { LS.set('keys', keys); LS.set('active', active); LS.set('codeIdx', codeIdx); LS.set('chats', chats.slice(0, 120)); LS.set('memory', memory); LS.set('prompts', prompts); LS.set('biz', biz); LS.set('cfg', cfg); LS.set('usage', usage); }
 function toast(t, ms = 3200) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', ms); }
-function applyTheme() { document.documentElement.style.setProperty('--acc', COLORS[cfg.accent] || COLORS.Cyan); }
+function xmasSeason() { const d = new Date(); return d.getMonth() === 11 && d.getDate() <= 26; }
+function accentName() { return cfg.accentSet ? cfg.accent : (xmasSeason() ? '🎄 Christmas' : 'Cyan'); }
+function isXmas() { return accentName().startsWith('🎄'); }
+let snowRaf = 0;
+function snowToggle() {
+  let c = document.getElementById('snow');
+  if (!isXmas()) { if (c) c.remove(); cancelAnimationFrame(snowRaf); snowRaf = 0; return; }
+  if (c) return;
+  c = document.createElement('canvas'); c.id = 'snow'; document.body.appendChild(c);
+  const g = c.getContext('2d'), fl = Array.from({length:60}, () => ({x:Math.random(), y:Math.random(), v:0.03 + Math.random() * 0.06, s:1 + Math.random() * 2.2, p:Math.random() * 6.28}));
+  let last = 0;
+  const resize = () => { c.width = innerWidth; c.height = innerHeight; }; resize(); addEventListener('resize', resize);
+  const tick = t => {
+    const dt = last ? (t - last) / 1000 : 0; last = t;
+    g.clearRect(0, 0, c.width, c.height); g.fillStyle = 'rgba(255,255,255,.65)';
+    for (const f of fl) { f.y += f.v * dt; if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); } g.beginPath(); g.arc((f.x + 0.02 * Math.sin(t / 1000 * 0.8 + f.p)) * c.width, f.y * c.height, f.s, 0, 6.283); g.fill(); }
+    snowRaf = requestAnimationFrame(tick);
+  };
+  snowRaf = requestAnimationFrame(tick);
+}
+function thinkingHTML() { return isXmas() ? '<span class="status"><span class="santa">🦌🦌🛷🎅</span><br>🎄 Merry Christmas! Thinking…</span>' : '<span class="status">Thinking…</span>'; }
+function applyTheme() { document.documentElement.style.setProperty('--acc', COLORS[accentName()] || COLORS.Cyan); snowToggle(); }
 
 /* ============================ PROVIDERS ============================ */
 const P = {
@@ -220,10 +256,11 @@ function friendly(status, body, label) {
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+let curSignal = null, abortCtl = null;
 async function fetchRetry(url, opts) {
   let res;
   for (let i = 0; i < 3; i++) {
-    res = await fetch(url, opts);
+    res = await fetch(url, curSignal ? Object.assign({signal:curSignal}, opts) : opts);
     if (![429, 500, 502, 503, 504].includes(res.status)) return res;
     if (i < 2) await sleep(900 * (i + 1));
   }
@@ -258,6 +295,25 @@ async function readSSE(res, pick, onDelta, isEnd = () => false) {
 }
 
 /* msgs: [{role:'user'|'assistant', text, imgs:[dataURL]}] */
+/** Tries the chosen key, then your other saved keys when it is rejected, out of quota or overloaded. */
+async function callWithFallback(first, o) {
+  const order = [first].concat(keys.map((_, i) => i).filter(i => i !== first));
+  let lastErr = null, tried = 0;
+  for (const i of order) {
+    if (tried >= 4) break;
+    if (o.needSee && !canSee(keys[i])) continue;
+    if (i !== first && cfg.fallback === false) break;
+    tried++;
+    try { const text = await callAI(Object.assign({}, o, {key:keys[i]})); return {text, used:i}; }
+    catch (e) {
+      if (e && e.name === 'AbortError') throw e;
+      lastErr = e;
+      if (!/rejected the API key|too many requests|no credit|busy right now|error 5\d\d|none accepted/.test(e.message || '')) throw e;
+    }
+  }
+  throw lastErr || new Error('No key worked.');
+}
+
 async function callAI(o) {
   try { return await callAI1(o); }
   catch (e) { if (o.onDelta && /stream interrupted/.test(e.message)) return await callAI1(Object.assign({}, o, {onDelta:null})); throw e; }
@@ -516,7 +572,7 @@ function md(src) {
     .replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>').replace(/(<\/(?:ul|ol|h\d)>)<br>/g, '$1');
   return t.replace(/\u0000(\d+)\u0000/g, (m, i) => {
     const b = blocks[+i], id = ++codeId; CODE[id] = b.code;
-    const l = (b.lang || '').toLowerCase(), runnable = ['html', 'js', 'javascript'].includes(l);
+    const l = (b.lang || '').toLowerCase(), runnable = ['html', 'js', 'javascript', 'python', 'py'].includes(l);
     return `<div class="code"><div class="ch"><span>${esc(b.lang || 'code')}</span><span>${runnable ? `<button data-act="run" data-id="${id}" data-lang="${l}">▶ Run</button>` : ''}<button data-act="copy" data-id="${id}">📋 Copy</button></span></div><pre><code>${esc(b.code)}</code></pre></div>`;
   });
 }
@@ -555,8 +611,27 @@ const scrollEnd = () => { const m = $('#msgs'); m.scrollTop = m.scrollHeight; };
 
 function bubbleFor(m) {
   const row = document.createElement('div'); row.className = 'm ' + m.role;
-  const b = document.createElement('div'); b.className = 'b'; row.appendChild(b);
-  fillBubble(b, m); return row;
+  const col = document.createElement('div'); col.className = 'col';
+  const b = document.createElement('div'); b.className = 'b'; col.appendChild(b);
+  fillBubble(b, m);
+  if (m.text && m.text.length > 3) col.appendChild(actionsFor(m));
+  row.appendChild(col); return row;
+}
+function actionsFor(m) {
+  const d = document.createElement('div'); d.className = 'acts';
+  const mk = (label, fn) => { const x = document.createElement('button'); x.textContent = label; x.onclick = fn; d.appendChild(x); };
+  mk('📋 Copy', () => navigator.clipboard.writeText(m.text || '').then(() => toast('Copied.', 1200)));
+  if (m.role === 'user') mk('✏ Edit', () => { $('#inp').value = m.text || ''; autosize(); $('#inp').focus(); });
+  else {
+    mk('🔊 Read', () => speak(m.build ? (m.build.intro || '') : (m.text || ''), ''));
+    mk('🔄 Retry', () => {
+      if (busy) { toast('Still working. Press ⏹ to stop first.'); return; }
+      const i = cur.msgs.indexOf(m); let u = null;
+      for (let k = i - 1; k >= 0; k--) if (cur.msgs[k].role === 'user') { u = cur.msgs[k]; break; }
+      if (u) send(u.text); else toast('Nothing to retry.');
+    });
+  }
+  return d;
 }
 function fillBubble(b, m) {
   if (m.role === 'user') { b.innerHTML = (m.imgs || []).map(u => `<img class="att" src="${u}">`).join('') + esc(m.text || '').replace(/\n/g, '<br>'); return; }
@@ -564,7 +639,7 @@ function fillBubble(b, m) {
   let h = build ? (build.intro ? md(build.intro) : '') : md(m.text || '');
   if (build) {
     h += Object.keys(build.files).map(n => `<div class="file"><span>${/\.html?$/i.test(n) ? '🌐' : '📄'}</span><span class="n">${esc(n)}</span>${/\.html?$/i.test(n) ? `<button class="btn sm" data-act="preview" data-f="${esc(n)}">▶ Preview</button>` : ''}<button class="btn sm" data-act="dl" data-f="${esc(n)}">⬇</button></div>`).join('');
-    h += `<div style="margin:6px 0"><button class="btn sm" data-act="zip">🗜 Download all (.zip)</button> <button class="btn sm" data-act="gh">🐙 Push to GitHub</button></div>`;
+    h += `<div style="margin:6px 0"><button class="btn sm" data-act="zip">🗜 Download all (.zip)</button> <button class="btn sm" data-act="gh">🐙 Push to GitHub</button> <button class="btn sm" data-act="undo">↩ Undo</button></div>`;
     if (build.outro) h += md(build.outro);
   }
   b.innerHTML = h;
@@ -607,8 +682,9 @@ async function send(textIn) {
   const w = $('#wrap'); if (chat.msgs.length === 1) w.innerHTML = '';
   w.appendChild(bubbleFor(um));
   const am = {role:'assistant', text:'', time:Date.now()};
-  const arow = bubbleFor(am), ab = $('.b', arow); ab.innerHTML = '<span class="status">Thinking…</span>'; w.appendChild(arow); scrollEnd();
-  busy = true; $('#send').textContent = '…';
+  const arow = bubbleFor(am), ab = $('.b', arow); ab.innerHTML = thinkingHTML(); w.appendChild(arow); scrollEnd();
+  busy = true; $('#send').textContent = '⏹'; $('#send').classList.add('stopbtn');
+  abortCtl = new AbortController(); curSignal = abortCtl.signal;
   const dev = !cfg.interp && (cfg.dev || CODE_RE.test(text) || (imgs.length && ERR_RE.test(text)));
   const ki = pickKey(dev, imgs.length > 0), key = keys[ki];
   let system = buildSystem(dev, chat);
@@ -620,14 +696,20 @@ async function send(textIn) {
   let raf = 0;
   const live = acc => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; ab.innerHTML = dev && acc.includes('<<<FILE:') ? liveStatus(acc) : md(strip(acc)); scrollEnd(); }); };
   try {
-    const full = await callAI({key, system, msgs:apiMsgs(chat), maxTokens: dev ? 16000 : 0, onDelta: live});
-    addUsage(key, system.length + full.length + apiMsgs(chat).reduce((a, m) => a + m.text.length, 0));
+    const res = await callWithFallback(ki, {system, msgs:apiMsgs(chat), maxTokens: dev ? 16000 : 0, onDelta: live, needSee: imgs.length > 0});
+    const full = res.text;
+    addUsage(keys[res.used], system.length + full.length + apiMsgs(chat).reduce((a, m) => a + m.text.length, 0));
     finishReply(chat, am, ab, full);
   } catch (e) {
-    chat.msgs.pop(); chat.msgs.push(um);
-    ab.innerHTML = `<span style="color:var(--bad)">${esc(e.message || String(e))}</span>`;
     chat.msgs = chat.msgs.filter(m => m !== am);
-  } finally { busy = false; $('#send').textContent = '➤'; if (raf) cancelAnimationFrame(raf); persist(); }
+    if (e && (e.name === 'AbortError' || /aborted/i.test(e.message || ''))) {
+      chat.msgs = chat.msgs.filter(m => m !== um);
+      ab.innerHTML = '<span class="status">⏹ Stopped. Your message is back in the box: edit it or copy it, then send again.</span>';
+      $('#inp').value = text; autosize();
+    } else {
+      ab.innerHTML = `<span style="color:var(--bad)">${esc(e.message || String(e))}</span>`;
+    }
+  } finally { busy = false; curSignal = null; $('#send').textContent = '➤'; $('#send').classList.remove('stopbtn'); if (raf) cancelAnimationFrame(raf); persist(); }
 }
 const strip = s => s.replace(/\[\[lang:[^\]]*\]?\]?\s*$/i, '').replace(/\[\[remember:[\s\S]*?\]\]/gi, '').replace(/\[\[[a-z:\s-]*$/i, '');
 function finishReply(chat, am, ab, full) {
@@ -639,10 +721,12 @@ function finishReply(chat, am, ab, full) {
   am.text = text;
   if (build) {
     am.build = build; am.api = (build.intro || 'Built the project.') + '\n[Built files: ' + Object.keys(build.files).join(', ') + '. Code is in THE USER\'S CURRENT PROJECT.]';
+    if (chat.files && Object.keys(chat.files).length) { (chat.hist = chat.hist || []).push(JSON.parse(JSON.stringify(chat.files))); if (chat.hist.length > 6) chat.hist.shift(); }
     chat.files = Object.assign(chat.files || {}, build.files);
   }
   chat.msgs.push(am);
   fillBubble(ab, am);
+  const col = ab.parentNode; if (col && !col.querySelector('.acts') && am.text && am.text.length > 3) col.appendChild(actionsFor(am));
   save(); scrollEnd();
   if (cfg.speak) speak(build ? (build.intro || 'Done.') : text, lang);
   else if (cfg.convo) listen();
@@ -731,7 +815,7 @@ function importFromText(t) {
 /* ============================ SETTINGS ============================ */
 function openSettings(focus) {
   const keyRows = keys.map((k, i) => { const pv = P[provOf(k)] || P.auto, u = usageOf(k); return `<div class="kr"><div class="t"><b>${esc(pv.label)}</b> ····${esc(parseKey(k).secret.slice(-4))} ${i === active ? '<span class="tag">main</span>' : ''} ${i === codeIdx ? '<span class="tag">coding</span>' : ''}<small>≈ ${fmtTok(u.today)} tokens today · ${fmtTok(u.all)} total</small></div><button class="btn sm" data-k="use" data-i="${i}">Use</button><button class="btn sm" data-k="code" data-i="${i}">For coding</button><button class="btn sm bad" data-k="del" data-i="${i}">Remove</button></div>`; }).join('') || '<div class="status">No keys yet.</div>';
-  const sw = Object.entries(COLORS).map(([n, c]) => `<span class="sw ${cfg.accent === n ? 'on' : ''}" data-color="${n}" style="background:${c}" title="${n}"></span>`).join('');
+  const sw = Object.entries(COLORS).map(([n, c]) => `<span class="sw ${accentName() === n ? 'on' : ''}" data-color="${n}" style="background:${c}" title="${n}"></span>`).join('') + ' <button class="btn sm" id="accauto">Automatic (Christmas until 26 Dec)</button>';
   const langOpts = '<option value="">Off</option>' + Object.keys(LANGS).map(l => `<option ${cfg.interp === l ? 'selected' : ''}>${l}</option>`).join('');
   const body = `
    <h3>API KEYS</h3>${keyRows}
@@ -743,6 +827,7 @@ function openSettings(focus) {
    <button class="btn sm" id="impgo">Import</button>
    <h3>LOOK AND VOICE</h3><div>${sw}</div>
    <label><input type="checkbox" id="c_speak" ${cfg.speak ? 'checked' : ''}> Speak the answers</label><br>
+   <label><input type="checkbox" id="c_fb" ${cfg.fallback !== false ? 'checked' : ''}> 🔁 Switch to my other keys when one fails or runs out</label><br>
    <label><input type="checkbox" id="c_convo" ${cfg.convo ? 'checked' : ''}> 🗣 Voice conversation (talk, I answer, then I listen again)</label><br>
    <label><input type="checkbox" id="c_dev" ${cfg.dev ? 'checked' : ''}> 💻 Developer mode always on (otherwise it switches on when you ask for code)</label>
    <h3>🌍 LIVE TRANSLATE</h3><select id="c_interp">${langOpts}</select>
@@ -760,14 +845,15 @@ function openSettings(focus) {
    <button class="btn" id="bk">Save a backup</button> <button class="btn" id="rs">Restore a backup</button> <button class="btn bad" id="wipe">Erase everything</button>
    <div class="status">A backup holds chats, memory, prompts, settings and API keys. Keep it private.</div>`;
   const dlg = modal('⚙ Settings', body, [{text:'Save', cls:'pri', fn: o => {
-    cfg.speak = $('#c_speak', o).checked; cfg.convo = $('#c_convo', o).checked; cfg.dev = $('#c_dev', o).checked; cfg.interp = $('#c_interp', o).value;
+    cfg.speak = $('#c_speak', o).checked; cfg.fallback = $('#c_fb', o).checked; cfg.convo = $('#c_convo', o).checked; cfg.dev = $('#c_dev', o).checked; cfg.interp = $('#c_interp', o).value;
     cfg.ghToken = clean($('#c_gh', o).value); cfg.tavily = clean($('#c_tav', o).value);
     biz = {name:$('#b_name', o).value.trim(), addr:$('#b_addr', o).value.trim(), phone:$('#b_phone', o).value.trim(), email:$('#b_email', o).value.trim(), terms:$('#b_terms', o).value.trim(), cur:$('#b_cur', o).value.trim()};
     save(); applyTheme(); updateModeTag(); if (cfg.convo) listen(); toast('Saved.');
   }}, {text:'Close', fn: () => { save(); updateModeTag(); }}], o => {
     o.addEventListener('click', async e => {
       const t = e.target;
-      if (t.dataset.color) { cfg.accent = t.dataset.color; applyTheme(); save(); $$('.sw', o).forEach(s => s.classList.toggle('on', s.dataset.color === cfg.accent)); }
+      if (t.dataset.color) { cfg.accent = t.dataset.color; cfg.accentSet = true; applyTheme(); save(); $$('.sw', o).forEach(s => s.classList.toggle('on', s.dataset.color === accentName())); }
+      if (t.id === 'accauto') { cfg.accentSet = false; applyTheme(); save(); $$('.sw', o).forEach(s => s.classList.toggle('on', s.dataset.color === accentName())); toast('Automatic theme.'); }
       const k = t.dataset.k, i = +t.dataset.i;
       if (k === 'use') { active = i; save(); toast('Now answering with ' + (P[provOf(keys[i])] || P.auto).label); }
       if (k === 'code') { codeIdx = codeIdx === i ? -1 : i; save(); toast(codeIdx === i ? 'Coding and websites will use this key.' : 'Coding uses the main key again.'); }
@@ -801,7 +887,31 @@ function showPreview(name) {
     {text:'⬇ Download', fn: () => { download(name.split('/').pop(), files[name], 'text/html'); return false; }},
     {text:'Close'}], o => { $('iframe', o).srcdoc = html; });
 }
+let pyodidePromise = null;
+function loadPy() {
+  if (!pyodidePromise) pyodidePromise = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+    s.onload = () => loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'}).then(res, rej);
+    s.onerror = () => { pyodidePromise = null; rej(new Error('Could not load the Python engine (internet needed, about 10 MB the first time).')); };
+    document.head.appendChild(s);
+  });
+  return pyodidePromise;
+}
+async function runPython(code) {
+  const m = modal('🐍 Python output', '<pre id="pyout" style="white-space:pre-wrap;margin:0">Loading Python… (first time takes a moment)</pre>', [{text:'Close'}]);
+  const out = [];
+  try {
+    const py = await loadPy();
+    py.setStdout({batched: t => out.push(t)});
+    py.setStderr({batched: t => out.push('❌ ' + t)});
+    const r = await py.runPythonAsync(code);
+    if (r !== undefined && r !== null) out.push('→ ' + r);
+  } catch (e) { out.push('❌ ' + (e.message || e)); }
+  const p = $('#pyout', m.el); if (p) p.textContent = out.join('\n') || '(nothing was printed)';
+}
 function runCode(lang, code) {
+  if (lang === 'python' || lang === 'py') { runPython(code); return; }
   if (lang === 'html') { modal('▶ Preview', '<iframe class="prev" sandbox="allow-scripts allow-forms allow-modals"></iframe>', [{text:'Close'}], o => { $('iframe', o).srcdoc = code; }); return; }
   const lit = JSON.stringify(code).replace(/</g, '\\u003c');
   const doc = `<script>(function(){var out=[];function f(a){try{return Array.prototype.map.call(a,function(x){return typeof x==='object'?JSON.stringify(x):String(x)}).join(' ')}catch(e){return String(a)}}console.log=function(){out.push(f(arguments))};console.info=console.log;console.warn=function(){out.push('⚠ '+f(arguments))};console.error=function(){out.push('❌ '+f(arguments))};window.onerror=function(m){out.push('❌ '+m)};try{var r=(0,eval)(${lit});if(r!==undefined)out.push('→ '+f([r]))}catch(e){out.push('❌ '+e)}setTimeout(function(){parent.postMessage({melOut:out.join('\\n')},'*')},1200)})()<\/script>`;
@@ -857,6 +967,194 @@ function searchChats() {
   });
 }
 
+/* ============================ BIG PROJECT BUILDER ============================
+   One answer holds about 600 lines, so a big project is built like a team would:
+   an architect plans every file, each file is written on its own (seeing the interfaces of the files before it,
+   and continued automatically if cut off), then every file is reviewed for bugs. Here in the browser the code is also
+   syntax-checked for real (JSON parsed, JavaScript compiled) and anything broken is sent back to be fixed. */
+const BB_PLAN_SYS = 'You are a principal software architect. You design complete, working software projects. Reply with ONLY valid JSON, nothing else.';
+const BB_CODER_SYS = 'You are an elite senior software engineer, the kind other programmers choose to work with. You write complete, correct, production-quality code with zero placeholders, consistent naming and careful error handling. You follow the architecture exactly and you output ONLY what is asked, in the exact format asked.';
+const bbSafe = p => String(p || '').replace(/\\/g, '/').split('/').filter(x => x && x !== '..' && x !== '.').join('/');
+
+function bbPlanPrompt(request, target, minF, maxF) {
+  return 'PROJECT REQUEST:\n' + request + '\n\nTARGET SIZE: about ' + target + ' lines of code in total.\n\nDesign the project.\n' +
+    '- If the request does not name a stack, choose one that runs with no installation: a multi-file web app (index.html, CSS files and JavaScript files loaded with script tags) or a Python project with clear modules.\n' +
+    '- Split the work into ' + minF + ' to ' + maxF + ' files. Keep every file under 450 lines so each one can be written completely.\n' +
+    '- Put shared and base files FIRST and the files that use them AFTER them.\n' +
+    '- Include a README.md (what it is, how to run it) and any config or manifest files that are needed.\n' +
+    '- The per-file "lines" estimates must add up to at least ' + target + '.\n\n' +
+    'Reply with ONLY this JSON: {"name":"short-folder-name","summary":"three sentences about the architecture and how the files connect","files":[{"path":"relative/path.ext","purpose":"what it contains and which other files it uses","lines":300}]}';
+}
+function bbParsePlan(raw) {
+  const t = String(raw || '').replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try {
+    const o = JSON.parse(t.slice(a, b + 1)), seen = new Set(), files = [];
+    for (const f of o.files || []) {
+      const path = bbSafe(f.path); if (!path || seen.has(path)) continue; seen.add(path);
+      files.push({path, purpose:String(f.purpose || ''), lines:Math.min(700, Math.max(30, parseInt(f.lines, 10) || 300))});
+    }
+    if (!files.length) return null;
+    return {name:bbSafe(o.name || 'project').replace(/\//g, '-') || 'project', summary:String(o.summary || ''), files:files.slice(0, 45)};
+  } catch (e) { return null; }
+}
+const BB_SIG = /^\s*(export\s|import\s|function\s|async function|class\s|const\s+\w+\s*=|let\s+\w+\s*=|var\s+\w+\s*=|def\s|public\s|private\s|interface\s|type\s|<script|<link|module\.exports|@app\.route)/;
+function bbDigest(files) {
+  let out = '';
+  for (const [p, c] of Object.entries(files)) {
+    const lines = c.split('\n');
+    out += '--- ' + p + ' (' + lines.length + ' lines)\n' + lines.filter(l => BB_SIG.test(l) || l.includes('id="')).slice(0, 30).map(l => l.trim().slice(0, 140)).join('\n') + '\n';
+  }
+  return out.length > 24000 ? out.slice(-24000) : out;
+}
+function bbFilePrompt(request, plan, f, written) {
+  return 'PROJECT: ' + plan.name + '\nREQUEST: ' + request + '\n\nARCHITECTURE:\n' + plan.summary + '\n\nALL FILES (path: purpose):\n' + plan.files.map(x => x.path + ': ' + x.purpose).join('\n') +
+    '\n\nFILES ALREADY WRITTEN, with their public interfaces (use these exact names, paths and signatures):\n' + (Object.keys(written).length ? bbDigest(written) : '(none yet, this is the first file)') +
+    '\n\nNOW WRITE THIS FILE COMPLETELY: ' + f.path + '\nPurpose: ' + f.purpose + '\nTarget length: about ' + f.lines + ' lines (at least ' + Math.floor(f.lines * 0.8) + ').\n\n' +
+    "Rules: complete working code. No TODO, no placeholders, no '...' and no 'rest of the code'. Every function fully implemented. Handle errors and edge cases. Only import or load files that are in the list above (or well-known public libraries). Names, paths and function signatures must match the plan and the files already written. Add short helpful comments.\n\n" +
+    'Output format, nothing else:\n<<<FILE: ' + f.path + '>>>\n(the complete file)\n<<<END>>>';
+}
+function bbStrip(s) { let t = String(s).trim(); if (t.startsWith('```')) t = t.slice(t.indexOf('\n') + 1); if (t.endsWith('```')) t = t.slice(0, -3); return t.trimEnd(); }
+function bbExtract(raw, path) {
+  const p = parseBuild(raw);
+  if (p) { const k = Object.keys(p.files); return p.files[path] !== undefined ? p.files[path] : p.files[k[0]]; }
+  return bbStrip(String(raw).replace(/<<<END>>>/g, ''));
+}
+/** Real syntax checks that run right here in the browser. Returns a problem text, or null when fine. */
+function bbCheck(path, src) {
+  const l = path.toLowerCase();
+  try {
+    if (l.endsWith('.json')) JSON.parse(src);
+    else if (l.endsWith('.js') && !/^\s*(import|export)\s/m.test(src)) new Function(src);
+    else if (/\.html?$/.test(l)) for (const m of src.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type=["']module)[^>]*>([\s\S]*?)<\/script>/gi)) new Function(m[1]);
+  } catch (e) { return 'Syntax error: ' + e.message; }
+  return null;
+}
+async function bbWrite(ask, request, plan, f, written) {
+  let raw = '';
+  for (let a = 0; a < 3 && !raw; a++) {
+    try { raw = await ask(BB_CODER_SYS, bbFilePrompt(request, plan, f, written), 16000); }
+    catch (e) { if (e && e.name === 'AbortError') throw e; if (a === 2) throw e; await sleep(3000 * (a + 1)); }
+  }
+  let content = bbExtract(raw, f.path), truncated = !raw.includes('<<<END>>>'), rounds = 0;
+  while (truncated && rounds < 3) {
+    rounds++;
+    const tail = content.split('\n').slice(-80).join('\n');
+    const more = await ask(BB_CODER_SYS, 'You were writing the file ' + f.path + ' and your answer was cut off. These are the LAST lines you wrote:\n<<<TAIL>>>\n' + tail + '\n<<<END TAIL>>>\n\nContinue the file EXACTLY from the line after that tail and finish it completely. Output ONLY the remaining code: do not repeat earlier lines, no explanations, no markdown fences. When the file is complete, end with the line <<<END>>>', 16000);
+    content = content.trimEnd() + '\n' + bbStrip(more.replace(/<<<END>>>/g, ''));
+    truncated = !more.includes('<<<END>>>');
+  }
+  return content.trim();
+}
+/** A second pass looks for bugs; returns the corrected file or null when the file is fine. */
+async function bbReview(ask, request, plan, f, cur, written, knownError) {
+  const others = Object.assign({}, written); delete others[f.path];
+  const raw = await ask(BB_CODER_SYS, 'Review this file for bugs and mistakes: syntax errors, wrong imports or paths, undefined names, function calls that do not match the other files, missing edge cases, incomplete code.\n\nPROJECT: ' + plan.name + '\nREQUEST: ' + request + '\nARCHITECTURE:\n' + plan.summary +
+    '\n\nOTHER FILES AND THEIR INTERFACES:\n' + bbDigest(others) + (knownError ? '\n\nA CHECK ALREADY FOUND THIS PROBLEM: ' + knownError + '\n' : '') +
+    '\n\nTHE FILE TO REVIEW: ' + f.path + '\n<<<FILE: ' + f.path + '>>>\n' + cur + '\n<<<END>>>\n\nIf the file is already correct, reply with exactly: OK\nOtherwise reply with the COMPLETE corrected file (not a diff) in the format <<<FILE: ' + f.path + '>>> ... <<<END>>>', 16000);
+  const t = raw.trim();
+  if (/^OK\b/i.test(t) && !t.includes('<<<FILE')) return null;
+  if (!raw.includes('<<<END>>>')) return null;                // a cut-off rewrite is never trusted
+  const p = parseBuild(raw); if (!p) return null;
+  const fixed = (p.files[f.path] !== undefined ? p.files[f.path] : p.files[Object.keys(p.files)[0]] || '').trim();
+  if (!fixed || fixed.length < cur.length * 0.6) return null;  // never accept a much shorter file
+  return fixed;
+}
+
+let bbModal = function () {
+  const m = modal('🏗 Building your project…', '<div id="bbstep" class="status">Starting…</div><div class="bar2"><i id="bbbar"></i></div><div id="bblog" class="log"></div>',
+    [{text:'⏹ Stop', cls:'bad', close:false, fn: () => { if (abortCtl) abortCtl.abort(); toast('Stopped. Your progress is saved: press 🏗 and choose Resume.', 6000); }}]);
+  return {
+    step(t, frac) { const e = $('#bbstep', m.el); if (e) e.textContent = t; const b = $('#bbbar', m.el); if (b) b.style.width = Math.round(Math.min(1, Math.max(0, frac)) * 100) + '%'; },
+    log(t) { const e = $('#bblog', m.el); if (e) { e.textContent += t + '\n'; e.scrollTop = e.scrollHeight; } },
+    close() { m.close(); }
+  };
+};
+let bbRender = function (chat, ums, am) { const w = $('#wrap'); if (chat.msgs.length <= 2) w.innerHTML = ''; w.appendChild(bubbleFor(ums)); w.appendChild(bubbleFor(am)); scrollEnd(); renderList(); };
+
+async function bigBuild(request, target, review, resume) {
+  if (busy) { toast('Wait for the current answer, or press ⏹ first.'); return; }
+  if (!keys.length) { toast('Add an API key first.'); openSettings(); return; }
+  const chat = ensureChat();
+  busy = true; abortCtl = new AbortController(); curSignal = abortCtl.signal;
+  $('#send').textContent = '⏹'; $('#send').classList.add('stopbtn');
+  const ki = pickKey(true, false), ui = bbModal();
+  const ask = async (system, prompt, maxTokens) => (await callWithFallback(ki, {system, msgs:[{role:'user', text:prompt, imgs:[]}], maxTokens})).text.trim();
+  try {
+    let plan = resume ? resume.plan : null;
+    const done = new Set(resume ? resume.done : []), files = Object.assign({}, resume ? (chat.files || {}) : {});
+    if (!plan) {
+      ui.step('Planning the architecture', 0.02);
+      const minF = Math.max(6, Math.floor(target / 450)), maxF = minF + Math.floor(target / 1000) + 4;
+      for (let a = 0; a < 2 && !plan; a++) plan = bbParsePlan(await ask(BB_PLAN_SYS, bbPlanPrompt(request, target, minF, maxF) + (a ? '\n\nYour last answer was not valid JSON. Reply with ONLY the JSON object.' : ''), 8000));
+      if (!plan) throw new Error("I couldn't plan that project. Try again, or pick a smaller size.");
+      ui.log('Plan: ' + plan.files.length + ' files');
+    }
+    const save2 = () => { LS.set('bb', {request, target, review, plan, done:[...done]}); };
+    save2();
+    const total = plan.files.length; let idx = 0;
+    for (const f of plan.files) {
+      idx++; if (done.has(f.path)) continue;
+      ui.step('Writing file ' + idx + ' of ' + total + ' · ' + f.path, 0.05 + 0.6 * (idx / total));
+      let content = await bbWrite(ask, request, plan, f, files);
+      const err = bbCheck(f.path, content);
+      if (err) { ui.log('⚠ ' + f.path + ': ' + err + ' (fixing)'); content = (await bbReview(ask, request, plan, f, content, files, err)) || content; }
+      files[f.path] = content; done.add(f.path); chat.files = Object.assign(chat.files || {}, {[f.path]: content});
+      save2(); save();
+      ui.log('✓ ' + f.path + ' (' + content.split('\n').length + ' lines)');
+      await sleep(600);
+    }
+    if (review) {
+      let i = 0;
+      for (const f of plan.files) {
+        i++; const cur2 = files[f.path]; if (!cur2) continue;
+        ui.step('Double-checking file ' + i + ' of ' + total + ' · ' + f.path, 0.65 + 0.3 * (i / total));
+        const fixed = await bbReview(ask, request, plan, f, cur2, files, bbCheck(f.path, cur2));
+        if (fixed && fixed !== cur2) { files[f.path] = fixed; chat.files[f.path] = fixed; ui.log('🔧 improved ' + f.path); }
+        await sleep(600);
+      }
+    }
+    ui.step('Packing your project', 1);
+    const lines = Object.values(files).reduce((a, c) => a + c.split('\n').length, 0);
+    const text = '🏗 Your project “' + plan.name + '” is ready: ' + Object.keys(files).length + ' files, about ' + lines + ' lines of code.\n\n' + plan.summary +
+      '\n\nHow to run it is in README.md. Ask me to change, fix or add anything, and if you find a bug send me the error.';
+    const ums = {role:'user', text:'🏗 Big build, about ' + target + ' lines: ' + request, time:Date.now()};
+    const am = {role:'assistant', text, time:Date.now(), build:{files:Object.assign({}, files), intro:text, outro:''},
+      api:'Built the project ' + plan.name + ' (files: ' + Object.keys(files).join(', ') + '). The code is in THE USER\'S CURRENT PROJECT.'};
+    chat.msgs.push(ums, am); chat.files = Object.assign(chat.files || {}, files);
+    LS.set('bb', null);
+    bbRender(chat, ums, am);
+    toast('✅ Done: ' + Object.keys(files).length + ' files, about ' + lines + ' lines.', 6000);
+  } catch (e) {
+    if (e && (e.name === 'AbortError' || /aborted/i.test(e.message || ''))) { /* stopped on purpose */ }
+    else toast((e.message || String(e)) + ' Progress is saved: press 🏗 and choose Resume.', 9000);
+  } finally {
+    busy = false; curSignal = null; $('#send').textContent = '➤'; $('#send').classList.remove('stopbtn'); ui.close(); persist();
+  }
+}
+function bigBuildDialog() {
+  const saved = LS.get('bb', null);
+  const resumeTxt = saved && saved.plan ? `<div class="status">Unfinished build: <b>${esc(saved.plan.name)}</b> (${saved.done.length} of ${saved.plan.files.length} files done)</div>` : '';
+  const buttons = [
+    {text:'Medium ~3,000 lines', cls:'pri', fn: o => { startBB(o, 3000); }},
+    {text:'Large ~6,000', fn: o => { startBB(o, 6000); }},
+    {text:'Huge 10,000+', fn: o => { startBB(o, 10500); }}
+  ];
+  if (saved && saved.plan) buttons.unshift({text:'▶ Resume', fn: () => { bigBuild(saved.request, saved.target, saved.review, saved); }});
+  buttons.push({text:'Cancel'});
+  modal('🏗 Big project builder',
+    `<div class="status">I plan the project, write every file one by one, then review each for bugs and syntax-check the code. Big builds take a long time and many AI requests (Huge can take an hour). Use your strongest key as the coding key in Settings. You can stop and resume.</div>${resumeTxt}
+     <textarea id="bbreq" rows="5" placeholder="Describe the project: what it does, who it is for, any stack you want"></textarea>
+     <label><input type="checkbox" id="bbrev" checked> Double-check every file for bugs (slower, better)</label>`, buttons);
+}
+function startBB(o, target) {
+  const t = ($('#bbreq', o).value || '').trim();
+  if (t.length < 8) { toast('Describe the project first (a sentence or two).'); return false; }
+  const rev = $('#bbrev', o).checked;
+  setTimeout(() => bigBuild(t, target, rev, null), 50);
+}
+
 /* ============================ WIRING ============================ */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) { if (e.target.id === 'firstkey') openSettings(); return; }
@@ -867,8 +1165,10 @@ document.addEventListener('click', e => {
   if (a === 'dl') { const f = (cur.files || {})[t.dataset.f]; if (f != null) download(t.dataset.f.split('/').pop(), f); }
   if (a === 'zip') download((cur.title.replace(/[^a-z0-9]+/gi, '-').slice(0, 30) || 'project') + '.zip', makeZip(cur.files || {}));
   if (a === 'gh') pushGitHub();
+  if (a === 'undo') { if (cur.hist && cur.hist.length) { cur.files = cur.hist.pop(); save(); toast('↩ Went back one version. Preview uses it now.'); } else toast('There is no earlier version.'); }
 });
-$('#send').onclick = () => send();
+$('#send').onclick = () => { if (busy) { if (abortCtl) abortCtl.abort(); } else send(); };
+$('#bigb').onclick = () => bigBuildDialog();
 $('#inp').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 $('#inp').addEventListener('input', autosize);
 $('#inp').addEventListener('paste', e => { const items = [...(e.clipboardData || {items:[]}).items].filter(i => i.type.startsWith('image/')); if (items.length) { e.preventDefault(); addFiles(items.map(i => i.getAsFile())); } });
